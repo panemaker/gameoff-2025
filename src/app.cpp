@@ -28,8 +28,11 @@
 
 namespace gameoff
 {
+    App* App::s_Instance = nullptr;
+
     App::App()
     {
+        s_Instance = this;
         // Setup SDL
         // [If using SDL_MAIN_USE_CALLBACKS: all code below until the main loop starts would likely be your SDL_AppInit() function]
         if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
@@ -51,7 +54,9 @@ namespace gameoff
         SDL_ShowWindow(m_Window);
 
         // Create GPU Device
-        m_GpuDevice = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_DXIL | SDL_GPU_SHADERFORMAT_METALLIB, true, nullptr);
+        bool debugGpuDevice = true;
+        const char* preferedGpuDriver = nullptr;
+        m_GpuDevice = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_DXIL | SDL_GPU_SHADERFORMAT_METALLIB, debugGpuDevice, preferedGpuDriver);
         if (m_GpuDevice == nullptr)
         {
             printf("Error: SDL_CreateGPUDevice(): %s\n", SDL_GetError());
@@ -65,6 +70,8 @@ namespace gameoff
             return;
         }
         SDL_SetGPUSwapchainParameters(m_GpuDevice, m_Window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, SDL_GPU_PRESENTMODE_VSYNC);
+
+        m_Renderer = std::make_unique<Renderer>();
 
 #if GO_DEBUG
         // Setup Dear ImGui context
@@ -124,6 +131,8 @@ namespace gameoff
 
     App::~App()
     {
+        m_Renderer.reset();
+
         // Cleanup
         // [If using SDL_MAIN_USE_CALLBACKS: all code below would likely be your SDL_AppQuit() function]
         SDL_WaitForGPUIdle(m_GpuDevice);
@@ -137,6 +146,8 @@ namespace gameoff
         SDL_DestroyGPUDevice(m_GpuDevice);
         SDL_DestroyWindow(m_Window);
         SDL_Quit();
+
+        s_Instance = nullptr;
     }
 
     void App::Run()
@@ -170,6 +181,18 @@ namespace gameoff
                 continue;
             }
 
+            // Game Logic
+            Triangle triangle{};
+            triangle.m_Points[0].x = -0.2f;
+            triangle.m_Points[0].y = 0.f;
+            triangle.m_Points[1].x = 0.2f;
+            triangle.m_Points[1].y = 0.f;
+            triangle.m_Points[2].x = 0.f;
+            triangle.m_Points[2].y = 0.3f;
+            triangle.m_Color = { 255, 0, 0, 255 };
+            m_Renderer->AddTriangle(triangle);
+
+
 #if GO_DEBUG
             // Start the Dear ImGui frame
             ImGui_ImplSDLGPU3_NewFrame();
@@ -193,9 +216,11 @@ namespace gameoff
             SDL_WaitAndAcquireGPUSwapchainTexture(command_buffer, m_Window, &swapchain_texture, nullptr, nullptr); // Acquire a swapchain texture
 
             // Our state
-            ImVec4 clearColor = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
+            SDL_FColor clearColor = SDL_FColor(0.45f, 0.55f, 0.60f, 1.00f);
             if (swapchain_texture != nullptr && !is_minimized)
             {
+                m_Renderer->Prepare(command_buffer);
+
 #if GO_DEBUG
                 // This is mandatory: call ImGui_ImplSDLGPU3_PrepareDrawData() to upload the vertex/index buffer!
                 ImGui_ImplSDLGPU3_PrepareDrawData(draw_data, command_buffer);
@@ -204,13 +229,15 @@ namespace gameoff
                 // Setup and start a render pass
                 SDL_GPUColorTargetInfo target_info = {};
                 target_info.texture = swapchain_texture;
-                target_info.clear_color = SDL_FColor{ clearColor.x, clearColor.y, clearColor.z, clearColor.w };
+                target_info.clear_color = clearColor;
                 target_info.load_op = SDL_GPU_LOADOP_CLEAR;
                 target_info.store_op = SDL_GPU_STOREOP_STORE;
                 target_info.mip_level = 0;
                 target_info.layer_or_depth_plane = 0;
                 target_info.cycle = false;
                 SDL_GPURenderPass* render_pass = SDL_BeginGPURenderPass(command_buffer, &target_info, 1, nullptr);
+
+                m_Renderer->Render(command_buffer, render_pass);
 
 #if GO_DEBUG
                 // Render ImGui

@@ -2,12 +2,7 @@
 
 project (GAMEOFF LANGUAGES CXX)
 
-if (MSVC)
-    #set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup")
-    add_executable (gameoff "src/main.cpp")
-else()
-    add_executable (gameoff "src/main.cpp")
-endif()
+add_executable (gameoff "src/main.cpp")
 
 set(TARGET_NAME gameoff)
 
@@ -18,6 +13,7 @@ set(PRECOMPILE_HEADER_FILES
   <algorithm>
   <array>
   <memory>
+  <span>
   <string>
   <vector>
   <utility>
