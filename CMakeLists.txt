@@ -1,13 +1,15 @@
 ﻿cmake_minimum_required (VERSION 3.21)
 
-project (GAMEOFF)
+project (GAMEOFF LANGUAGES CXX)
 
 if (MSVC)
-    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup")
-    add_executable (gameoff WIN32 "src/main.cpp")
+    #set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup")
+    add_executable (gameoff "src/main.cpp")
 else()
     add_executable (gameoff "src/main.cpp")
 endif()
+
+set(TARGET_NAME gameoff)
 
 add_subdirectory(thirdparty EXCLUDE_FROM_ALL)
 add_subdirectory(src)
@@ -49,3 +51,47 @@ target_include_directories(gameoff PRIVATE ${CMAKE_SOURCE_DIR}/src SYSTEM)
 
 target_link_libraries(gameoff PRIVATE imgui)
 target_link_libraries(gameoff PRIVATE SDL3::SDL3)
+
+set(SOURCE_DIR ${CMAKE_SOURCE_DIR}/src/shaders)
+set(COMPILED_DIR ${CMAKE_BINARY_DIR}/shaders)
+
+file(GLOB SHADERS ${SOURCE_DIR}/*.hlsl)
+
+foreach(SHADER ${SHADERS})
+    get_filename_component(NAME ${SHADER} NAME_WLE)
+    set(OUTPUT_SPV ${COMPILED_DIR}/SPIRV/${NAME}.spv)
+    set(OUTPUT_MSL ${COMPILED_DIR}/MSL/${NAME}.msl)
+    set(OUTPUT_DXIL ${COMPILED_DIR}/DXIL/${NAME}.dxil)
+
+    add_custom_command(
+        OUTPUT ${OUTPUT_SPV}
+        COMMAND shadercross "${SHADER}" -o "${OUTPUT_SPV}"
+        DEPENDS ${SHADER}
+        COMMENT "Cross-compiling ${NAME}.hlsl"
+        VERBATIM
+    )
+    add_custom_command(
+        OUTPUT ${OUTPUT_MSL}
+        COMMAND shadercross "${SHADER}" -o "${OUTPUT_MSL}"
+        DEPENDS ${SHADER}
+        COMMENT "Cross-compiling ${NAME}.hlsl"
+        VERBATIM
+    )
+    add_custom_command(
+        OUTPUT ${OUTPUT_DXIL}
+        COMMAND shadercross ${SHADER} -o ${OUTPUT_DXIL}
+        DEPENDS ${SHADER}
+        COMMENT "Cross-compiling ${NAME}.hlsl"
+        VERBATIM
+    )
+
+    list(APPEND COMPILED_SHADERS ${OUTPUT_SPV} ${OUTPUT_MSL} ${OUTPUT_DXIL})
+endforeach()
+
+# Create a target that builds all shaders
+add_custom_target(build_shaders ALL DEPENDS ${COMPILED_SHADERS})
+
+if (WIN32)
+    add_dependencies(gameoff copy_dxc_dlls)
+endif()
+add_dependencies(gameoff build_shaders)

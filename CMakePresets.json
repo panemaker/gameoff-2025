@@ -57,7 +57,7 @@
             }
         },
         {
-            "name": "windows-msvc-debug-developer",
+            "name": "msvc-debug",
             "displayName": "msvc Debug (Dev)",
             "description": "Target Windows with the msvc compiler, debug build type",
             "inherits": "conf-windows-common",
@@ -69,7 +69,7 @@
             }
         },
         {
-            "name": "windows-msvc-release-developer",
+            "name": "msvc-release",
             "displayName": "msvc Release (Dev)",
             "description": "Target Windows with the msvc compiler, release build type",
             "hidden": true,
@@ -82,7 +82,7 @@
             }
         },
         {
-            "name": "windows-msvc-release-user-mode",
+            "name": "msvc-release-user",
             "displayName": "msvc Release (User)",
             "description": "Target Windows with the msvc compiler, release build type",
             "inherits": "conf-windows-common",
@@ -170,76 +170,6 @@
                 "CMAKE_CXX_COMPILER": "clang++",
                 "CMAKE_BUILD_TYPE": "Release"
             }
-        }
-    ],
-    "testPresets": [
-        {
-            "name": "test-common",
-            "description": "Test CMake settings that apply to all configurations",
-            "hidden": true,
-            "output": {
-                "outputOnFailure": true
-            },
-            "execution": {
-                "noTestsAction": "error",
-                "stopOnFailure": true
-            }
-        },
-        {
-            "name": "test-windows-msvc-debug-developer",
-            "displayName": "Strict",
-            "description": "Enable output and stop on failure",
-            "inherits": "test-common",
-            "configurePreset": "windows-msvc-debug-developer"
-        },
-        {
-            "name": "test-windows-msvc-release-developer",
-            "displayName": "Strict",
-            "description": "Enable output and stop on failure",
-            "inherits": "test-common",
-            "configurePreset": "windows-msvc-release-developer"
-        },
-        {
-            "name": "test-windows-clang-debug",
-            "displayName": "Strict",
-            "description": "Enable output and stop on failure",
-            "inherits": "test-common",
-            "configurePreset": "windows-clang-debug"
-        },
-        {
-            "name": "test-windows-clang-release",
-            "displayName": "Strict",
-            "description": "Enable output and stop on failure",
-            "inherits": "test-common",
-            "configurePreset": "windows-clang-release"
-        },
-        {
-            "name": "test-unixlike-gcc-debug",
-            "displayName": "Strict",
-            "description": "Enable output and stop on failure",
-            "inherits": "test-common",
-            "configurePreset": "unixlike-gcc-debug"
-        },
-        {
-            "name": "test-unixlike-gcc-release",
-            "displayName": "Strict",
-            "description": "Enable output and stop on failure",
-            "inherits": "test-common",
-            "configurePreset": "unixlike-gcc-release"
-        },
-        {
-            "name": "test-unixlike-clang-debug",
-            "displayName": "Strict",
-            "description": "Enable output and stop on failure",
-            "inherits": "test-common",
-            "configurePreset": "unixlike-clang-debug"
-        },
-        {
-            "name": "test-unixlike-clang-release",
-            "displayName": "Strict",
-            "description": "Enable output and stop on failure",
-            "inherits": "test-common",
-            "configurePreset": "unixlike-clang-release"
         }
     ]
 }
